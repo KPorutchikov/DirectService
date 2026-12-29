@@ -22,7 +22,7 @@ public class GetDepartmentByFilterHandler
         _logger = logger;
     }
 
-    public async Task<Result<PagedList<GetDepartmentFilterDto?>, Errors>> Handle(GetDepartmentRequest request, CancellationToken ct)
+    public async Task<Result<PagedList<GetDepartmentFilterDto?>, Error>> Handle(GetDepartmentRequest request, CancellationToken ct)
     {
         var parameters = new DynamicParameters();
 
@@ -50,7 +50,7 @@ public class GetDepartmentByFilterHandler
             if (!sortColumns.Contains(request.SortByColumns))
             {
                 _logger.LogInformation($"SortColumn is not found");
-                return Error.NotFound("department", $"SortColumn is not found").ToErrors();
+                return Error.NotFound("department", $"SortColumn is not found");
             }
             
             sql.Append(" ORDER BY @SortBy");
@@ -62,7 +62,7 @@ public class GetDepartmentByFilterHandler
             if (request.Page < 0 || request.PageSize <= 0 || request.PageSize > 100)
             {
                 _logger.LogInformation($"Page(size) is not valid");
-                return Error.Failure("department", $"Page(size) is not valid").ToErrors();
+                return Error.Failure("department", $"Page(size) is not valid");
             }
             sql.Append(" LIMIT @PageSize OFFSET @Offset");
             parameters.Add("@PageSize", request.PageSize, DbType.Int32);
@@ -84,15 +84,23 @@ public class GetDepartmentByFilterHandler
         if (!departmentDto.Any())
         {
             _logger.LogInformation($"Departments not found");
-            return Error.NotFound("department", $"Departments not found").ToErrors();
+            return Error.NotFound("department", $"Departments not found");
         }
+        
+        var totalPages = 1;
+        if (request.PageSize.HasValue && request.PageSize > 0)
+        {
+            totalPages = (int)Math.Ceiling((double)totalCount! / (double)request.PageSize);
+        }
+        
 
         return new PagedList<GetDepartmentFilterDto>()
         {
             Items = departmentDto.ToList(),
-            TotalCount = totalCount ?? 0,
+            TotalCount = (int)(totalCount ?? 0),
             PageSize = request.PageSize  ?? 0,
             Page = request.Page ?? 0,
+            TotalPages = totalPages
         };
     }
 }

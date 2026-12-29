@@ -21,7 +21,7 @@ public class GetDepartmentsRootHandler
         _logger = logger;
     }
 
-    public async Task<Result<GetDepartmentsTreeDto[]?, Errors>> Handle(CancellationToken ct)
+    public async Task<Result<GetDepartmentsTreeDto[]?, Error>> Handle(CancellationToken ct)
     {
         var connection  = await _dbConnection.CreateConnectionAsync(ct);
         
@@ -36,7 +36,7 @@ public class GetDepartmentsRootHandler
         if (departmentsDto == null)
         {
             _logger.LogInformation($"Root departments are not found");
-            return Error.NotFound("department", "Root departments are not found").ToErrors();
+            return Error.NotFound("department", "Root departments are not found");
         }
 
         return departmentsDto.ToArray();

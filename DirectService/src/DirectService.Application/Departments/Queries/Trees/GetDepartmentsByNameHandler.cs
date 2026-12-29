@@ -19,7 +19,7 @@ public class GetDepartmentsByNameHandler
         _logger = logger;
     }
     
-    public async Task<Result<GetDepartmentsTreeDto[]?, Errors>> Handle(string departmentName, CancellationToken ct)
+    public async Task<Result<GetDepartmentsTreeDto[]?, Error>> Handle(string departmentName, CancellationToken ct)
     {
         var connection  = await _dbConnection.CreateConnectionAsync(ct);
         

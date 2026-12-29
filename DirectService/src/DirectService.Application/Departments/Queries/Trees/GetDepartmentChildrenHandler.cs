@@ -20,7 +20,7 @@ public class GetDepartmentChildrenHandler
         _logger = logger;
     }
     
-    public async Task<Result<GetDepartmentsTreeDto[]?, Errors>> Handle(Guid departmentId, CancellationToken ct)
+    public async Task<Result<GetDepartmentsTreeDto[]?, Error>> Handle(Guid departmentId, CancellationToken ct)
     {
         var connection  = await _dbConnection.CreateConnectionAsync(ct);
         
@@ -34,7 +34,7 @@ public class GetDepartmentChildrenHandler
         if (departmentsDto == null)
         {
             _logger.LogInformation($"Department is not found");
-            return Error.NotFound("department", "Department is not found").ToErrors();
+            return Error.NotFound("department", "Department is not found");
         }
         
         departmentsDto = await connection.QueryAsync<GetDepartmentsTreeDto>(

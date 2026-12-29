@@ -28,7 +28,7 @@ public class CreateDepartmentHandler : ICommandHandler<Guid, CreateDepartmentCom
         _logger = logger;
     }
     
-    public async Task<Result<Guid, Errors>> Handle(CreateDepartmentCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Guid, Error>> Handle(CreateDepartmentCommand command, CancellationToken cancellationToken)
     {
         var request = command.Request;
         
@@ -39,7 +39,7 @@ public class CreateDepartmentHandler : ICommandHandler<Guid, CreateDepartmentCom
                 .Select(e => new ErrorMessage(e.ErrorCode ?? "value.is.invalid", e.ErrorMessage, e.PropertyName)));
          
             _logger.LogError("Validate a department is failed: {err}", JsonSerializer.Serialize(error));
-            return error.ToErrors();
+            return error;
         }
         
         var departmentId = Guid.NewGuid();
@@ -53,7 +53,7 @@ public class CreateDepartmentHandler : ICommandHandler<Guid, CreateDepartmentCom
         {
             var parentDepartment = await _departmentRepository.GetById(request.ParentId.Value, cancellationToken);
             if (parentDepartment.IsFailure)
-                return parentDepartment.Error.ToErrors();
+                return parentDepartment.Error;
 
             parentId = parentDepartment.Value.Id;
             path = parentDepartment.Value.Path.CreateChild(identifier.Value);
@@ -64,7 +64,7 @@ public class CreateDepartmentHandler : ICommandHandler<Guid, CreateDepartmentCom
         {
             var resultLocation = await _locationsRepository.GetById(locationId, cancellationToken);
             if (resultLocation.IsFailure)
-                return resultLocation.Error.ToErrors();
+                return resultLocation.Error;
         }
         
         var department = Department.Create(
@@ -78,7 +78,7 @@ public class CreateDepartmentHandler : ICommandHandler<Guid, CreateDepartmentCom
 
         var result = await _departmentRepository.Add(department.Value, cancellationToken);
         if (result.IsFailure)
-            return result.Error.ToErrors();
+            return result.Error;
 
         _logger.LogInformation("Department {id} has been created", departmentId);
         

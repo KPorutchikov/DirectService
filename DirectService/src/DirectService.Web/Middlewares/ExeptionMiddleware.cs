@@ -44,7 +44,7 @@ public class ExceptionMiddleware
 
             _ => (StatusCodes.Status500InternalServerError, Error.Failure("server.internal", exception.Message))
         };
-        var envelope = Envelope.Error(error);
+        var envelope = Envelope.ToError(error);
         context.Response.ContentType = "application/json";
         context.Response.StatusCode = statusCode;
 

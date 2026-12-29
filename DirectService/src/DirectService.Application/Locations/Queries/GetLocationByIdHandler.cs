@@ -19,7 +19,7 @@ public class GetLocationByIdHandler
         _logger = logger;
     }
 
-    public async Task<Result<GetLocationDto?, Errors>> Handle(Guid id, CancellationToken cancellationToken)
+    public async Task<Result<GetLocationDto?, Error>> Handle(Guid id, CancellationToken cancellationToken)
     {
         var connection  = await _dbConnection.CreateConnectionAsync(cancellationToken);
         
@@ -33,7 +33,7 @@ public class GetLocationByIdHandler
         if (locationDto == null)
         {
             _logger.LogInformation($"Location {id} not found");
-            return Error.NotFound("location", $"Location {id} not found").ToErrors();
+            return Error.NotFound("location", $"Location {id} not found");
         }
 
         return  locationDto;

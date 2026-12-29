@@ -1,6 +1,5 @@
 ﻿using System.Text.Json;
 using CSharpFunctionalExtensions;
-using DirectService.Application.Locations;
 using DirectService.Application.Locations.Command;
 using DirectService.Domain.Locations;
 using DirectService.Infrastructure.Database;
@@ -39,12 +38,12 @@ public class LocationsRepository : ILocationsRepository
             {
                 if (pgEx.ConstraintName.Contains("location_name", StringComparison.InvariantCultureIgnoreCase))
                 {
-                    return Error.Failure("location.add", "Fail to insert Location : duplicate value in column", "location_name");
+                    return Error.Conflict("location.add", "Fail to insert Location : duplicate value in column", "location_name");
                 }
 
                 if (pgEx.ConstraintName.Contains("address", StringComparison.InvariantCultureIgnoreCase))
                 {
-                    return Error.Failure("location.add", "Fail to insert Location : duplicate value in column", "address");
+                    return Error.Conflict("location.add", "Fail to insert Location : duplicate value in column", "location_address");
                 }
             }
             _logger.LogError(ex, "Database update error when creating location {name}", location.Name.Value);
@@ -61,6 +60,21 @@ public class LocationsRepository : ILocationsRepository
         {
             _logger.LogError(e, "Fail to insert Location : " + e.Message);
             return Error.Failure("location.add", "Fail to insert Location : " + e.Message);
+        }
+    }
+
+    public async Task<Result<Guid, Error>> Update(Location location, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            return location.Id;
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Fail to update Location : " + e.Message);
+            return Error.Failure("location.update", "Fail to update Location : " + e.Message);
         }
     }
 

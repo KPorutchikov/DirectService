@@ -59,7 +59,7 @@ public class CreateDepartmentTests : DirectBaseTests
          
         // assert
         Assert.True(result.IsFailure);
-        Assert.NotEmpty(result.Error);
+        Assert.NotEmpty(result.Error.Messages);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class CreateDepartmentTests : DirectBaseTests
          
         // assert
         Assert.True(result.IsFailure);
-        Assert.NotEmpty(result.Error);
+        Assert.NotEmpty(result.Error.Messages);
     }
 
     private async Task<Guid> CreateLocation(string name, string address, string timeZone)

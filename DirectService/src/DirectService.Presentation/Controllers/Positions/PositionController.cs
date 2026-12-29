@@ -1,7 +1,12 @@
-﻿using DirectService.Application.Positions.Command.Create;
+﻿using DirectService.Application.Locations.Queries;
+using DirectService.Application.Positions.Command.Create;
 using DirectService.Application.Positions.Command.Delete;
+using DirectService.Application.Positions.Queries;
+using DirectService.Contracts.Locations;
 using DirectService.Contracts.Positions;
 using Microsoft.AspNetCore.Mvc;
+using Shared;
+using Shared.DTO;
 using Shared.EndpointResults;
 
 namespace DirectService.Presentation.Controllers.Positions;
@@ -11,6 +16,16 @@ namespace DirectService.Presentation.Controllers.Positions;
 
 public class PositionController : ControllerBase
 {
+    
+    [HttpGet("")]
+    public async Task<EndpointResult<PagedList<GetPositionDto?>>> GetByFilter(
+        [FromQuery] GetPositionFilterRequest request,
+        [FromServices] GetPositionsByFilterHandler handler,
+        CancellationToken cancellationToken)
+    {
+        return await handler.Handle(request, cancellationToken);
+    }
+    
     [HttpPost]
     public async Task<EndpointResult<Guid>> CreateAsync(
         [FromServices] CreatePositionHandler handler,

@@ -22,11 +22,11 @@ public class SoftDeleteDepartmentHandler
         _logger = logger;
     }
 
-    public async Task<Result<Guid, Errors>> Handle(Guid idDepartment, CancellationToken cancellationToken)
+    public async Task<Result<Guid, Error>> Handle(Guid idDepartment, CancellationToken cancellationToken)
     {
          // Откроем транзакцию
         var transactionScopeResult = await _transactionManager.BeginTransactionAsync(cancellationToken);
-        if (transactionScopeResult.IsFailure) return transactionScopeResult.Error.ToErrors();
+        if (transactionScopeResult.IsFailure) return transactionScopeResult.Error;
         
         using var transactionScope = transactionScopeResult.Value;
         
@@ -34,7 +34,7 @@ public class SoftDeleteDepartmentHandler
         if (departmentLock.IsFailure)
         {
             transactionScope.Rollback();
-            return departmentLock.Error.ToErrors(); 
+            return departmentLock.Error; 
         }
         
         // Проверим существование департамента
@@ -42,7 +42,7 @@ public class SoftDeleteDepartmentHandler
         if (department.IsFailure)
         {
             transactionScope.Rollback();
-            return department.Error.ToErrors(); 
+            return department.Error; 
         }
 
         department.Value.SetActive(false);
@@ -53,7 +53,7 @@ public class SoftDeleteDepartmentHandler
         if (commitedResult.IsFailure)
         {
             transactionScope.Rollback();
-            return commitedResult.Error.ToErrors();
+            return commitedResult.Error;
         }
         
         _logger.LogInformation("Department {idDepartment} has been (soft)deleted", idDepartment);
