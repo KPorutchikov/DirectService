@@ -9,9 +9,11 @@ using DirectService.Application.Departments.Queries.Trees;
 using DirectService.Application.Locations;
 using DirectService.Application.Locations.Command;
 using DirectService.Application.Locations.Command.Delete;
+using DirectService.Application.Locations.Command.Update;
 using DirectService.Application.Locations.Queries;
 using DirectService.Application.Positions.Command;
 using DirectService.Application.Positions.Command.Delete;
+using DirectService.Application.Positions.Queries;
 using DirectService.Infrastructure;
 using DirectService.Infrastructure.BackgroundServices;
 using DirectService.Infrastructure.BackgroundServices.SoftDelete;
@@ -59,6 +61,8 @@ try
         });
     });
 
+    builder.Services.AddCors();
+
     builder.Services.AddSerilog((services, lc) => lc
         .ReadFrom.Configuration(builder.Configuration)
         .ReadFrom.Services(services)
@@ -91,6 +95,8 @@ try
     builder.Services.AddScoped<GetLocationsTopHandler>();
     builder.Services.AddScoped<GetDepartmentByFilterHandler>();
     builder.Services.AddScoped<GetLocationsByFilterHandler>();
+    builder.Services.AddScoped<GetPositionsByFilterHandler>();
+    builder.Services.AddScoped<UpdateLocationHandler>();
     builder.Services.AddScoped<SoftDeleteDepartmentHandler>();
     builder.Services.AddScoped<SoftDeleteLocationHandler>();
     builder.Services.AddScoped<SoftDeletePositionHandler>();
@@ -105,6 +111,15 @@ try
     
     var app = builder.Build();
 
+    app.UseCors();
+    app.UseCors(c =>
+    {
+        c.WithOrigins("*","http://localhost:3000","http://localhost:3001")
+        .AllowCredentials()
+        .AllowAnyHeader()
+        .AllowAnyMethod();
+    });
+    
     app.UseSerilogRequestLogging();
     app.UseExceptionMiddleware();
 

@@ -19,7 +19,7 @@ public class GetDepartmentByIdHandler
         _logger = logger;
     }
 
-    public async Task<Result<GetDepartmentDto?, Errors>> Handle(Guid id, CancellationToken cancellationToken)
+    public async Task<Result<GetDepartmentDto?, Error>> Handle(Guid id, CancellationToken cancellationToken)
     {
         var connection  = await _dbConnection.CreateConnectionAsync(cancellationToken);
         
@@ -33,7 +33,7 @@ public class GetDepartmentByIdHandler
         if (departmentDto == null)
         {
             _logger.LogInformation($"Department {id} not found");
-            return Error.NotFound("department", $"Department {id} not found").ToErrors();
+            return Error.NotFound("department", $"Department {id} not found");
         }
 
         return  departmentDto;

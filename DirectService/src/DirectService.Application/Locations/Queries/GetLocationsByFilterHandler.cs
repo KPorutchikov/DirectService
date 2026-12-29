@@ -21,7 +21,7 @@ public class GetLocationsByFilterHandler
         _logger = logger;
     }
     
-    public async Task<Result<PagedList<GetLocationFilterDto?>, Errors>> Handle(GetLocationFilterRequest filterRequest, CancellationToken ct)
+    public async Task<Result<PagedList<GetLocationFilterDto?>, Error>> Handle(GetLocationFilterRequest filterRequest, CancellationToken ct)
     {
         var parameters = new DynamicParameters();
 
@@ -31,12 +31,18 @@ public class GetLocationsByFilterHandler
 
         var sql = new StringBuilder(
             """
-            SELECT l.id, l.location_name, l.address, l.created_at, COUNT(dl.id) as department_count, COUNT(*) OVER() As total_count
+            SELECT l.id, l.location_name, l.address, l.timezone, l.created_at, l.updated_at, COUNT(dl.id) as department_count, COUNT(*) OVER() As total_count
             FROM locations l
             LEFT JOIN department_locations dl ON dl.location_id = l.id
-            WHERE 1 = 1
+            WHERE 1 = 1 
             """);
         
+        if (filterRequest.IsDeleted.HasValue)
+        {
+            sql.Append(" AND l.is_active = @IsDeleted");
+            parameters.Add("IsDeleted", !(filterRequest.IsDeleted) ?? true, DbType.Boolean);
+        }
+
         if (!string.IsNullOrWhiteSpace(filterRequest.Name))
         {
             sql.Append(" AND l.location_name ILIKE @Name");
@@ -45,15 +51,15 @@ public class GetLocationsByFilterHandler
 
         sql.Append(" GROUP BY l.id, l.location_name, l.address, l.created_at");
         
-        if (filterRequest.minDepartmentCount.HasValue)
+        if (filterRequest.MinDepartmentCount.HasValue)
         {
-            if (filterRequest.minDepartmentCount < 0)
+            if (filterRequest.MinDepartmentCount < 0)
             {
                 _logger.LogInformation($"MinDepartmentCount cannot be negative");
-                return Error.Failure("location", $"MinDepartmentCount cannot be negative").ToErrors();
+                return Error.Failure("location", $"MinDepartmentCount cannot be negative");
             }
             sql.Append(" HAVING COUNT(dl.id) >= @MinDepartmentCount");
-            parameters.Add("MinDepartmentCount", filterRequest.minDepartmentCount, DbType.Int32);
+            parameters.Add("MinDepartmentCount", filterRequest.MinDepartmentCount, DbType.Int32);
         }
 
         if (!string.IsNullOrWhiteSpace(filterRequest.SortByColumns))
@@ -70,7 +76,7 @@ public class GetLocationsByFilterHandler
             if (orderByField == "")
             {
                 _logger.LogInformation($"SortColumn is not found");
-                return Error.Failure("location", $"SortColumn is not found").ToErrors();
+                return Error.Failure("location", $"SortColumn is not found");
             }
             
             sql.Append($" ORDER BY {orderByField} {(filterRequest.SortDir == 1 ? "DESC" : "ASC")}");
@@ -81,7 +87,7 @@ public class GetLocationsByFilterHandler
             if (filterRequest.Page < 0 || filterRequest.PageSize <= 0 || filterRequest.PageSize > 100)
             {
                 _logger.LogInformation($"Page(size) is not valid");
-                return Error.Failure("location", $"Page(size) is not valid").ToErrors();
+                return Error.Failure("location", $"Page(size) is not valid");
             }
             sql.Append(" LIMIT @PageSize OFFSET @Offset");
             parameters.Add("@PageSize", filterRequest.PageSize, DbType.Int32);
@@ -103,15 +109,24 @@ public class GetLocationsByFilterHandler
         if (!locationDto.Any())
         {
             _logger.LogInformation($"Locations not found");
-            return Error.NotFound("location", $"Locations not found").ToErrors();
+            return Error.NotFound("location", $"Locations not found");
+        }
+
+
+        var totalPages = 1;
+        
+        if (filterRequest.PageSize.HasValue && filterRequest.PageSize > 0)
+        {
+            totalPages = (int)Math.Ceiling((double)totalCount! / (double)filterRequest.PageSize);
         }
 
         return new PagedList<GetLocationFilterDto>()
         {
             Items = locationDto.ToList(),
-            TotalCount = totalCount ?? 0,
+            TotalCount = (int)(totalCount ?? 0),
             PageSize = filterRequest.PageSize  ?? 0,
             Page = filterRequest.Page ?? 0,
+            TotalPages = totalPages
         };
     }
 }

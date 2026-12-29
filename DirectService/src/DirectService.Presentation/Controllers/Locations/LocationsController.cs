@@ -3,6 +3,7 @@ using DirectService.Application.Locations;
 using DirectService.Application.Locations.Command;
 using DirectService.Application.Locations.Command.Create;
 using DirectService.Application.Locations.Command.Delete;
+using DirectService.Application.Locations.Command.Update;
 using DirectService.Application.Locations.Queries;
 using DirectService.Contracts.Departments;
 using DirectService.Contracts.Locations;
@@ -51,6 +52,18 @@ public class LocationsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var command = new CreateLocationCommand(location);
+        
+        return await handler.Handle(command, cancellationToken);
+    }
+    
+    [HttpPost("location/{locationId:guid}")]
+    public async Task<EndpointResult<Guid>> UpdateLocationAsync(
+        [FromRoute] Guid locationId,
+        [FromBody] UpdateLocationRequest request,
+        [FromServices] UpdateLocationHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var command = new UpdateLocationCommand(locationId, request);
         
         return await handler.Handle(command, cancellationToken);
     }

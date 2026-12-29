@@ -23,7 +23,7 @@ public class MoveDepartmentTests : DirectBaseTests
     public async Task CreateDepartment_with_move_should_succeed()
     {
         // arrange
-        Result<Guid, Errors> res;
+        Result<Guid, Error> res;
         List<DepartmentDto> departmentsDtos = new List<DepartmentDto>();
         Guid? parentId = null;
         var locationId = CreateLocation("Локация-1", "Адресс-1", "Moscow").Result;

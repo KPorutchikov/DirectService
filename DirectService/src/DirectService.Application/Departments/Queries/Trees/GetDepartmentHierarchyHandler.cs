@@ -19,7 +19,7 @@ public class GetDepartmentHierarchyHandler
         _logger = logger;
     }
     
-    public async Task<Result<GetDepartmentsTreeDto[]?, Errors>> Handle(Guid departmentId, CancellationToken ct)
+    public async Task<Result<GetDepartmentsTreeDto[]?, Error>> Handle(Guid departmentId, CancellationToken ct)
     {
         var connection  = await _dbConnection.CreateConnectionAsync(ct);
         
@@ -35,7 +35,7 @@ public class GetDepartmentHierarchyHandler
         if (departmentsDto == null)
         {
             _logger.LogInformation($"Department hierarchy is not found");
-            return Error.NotFound("department", "Department hierarchy is not found").ToErrors();
+            return Error.NotFound("department", "Department hierarchy is not found");
         }
 
         return departmentsDto.ToArray();

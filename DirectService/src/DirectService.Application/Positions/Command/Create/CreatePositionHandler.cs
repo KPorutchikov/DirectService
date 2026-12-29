@@ -29,7 +29,7 @@ public class CreatePositionHandler : ICommandHandler<Guid, CreatePositionCommand
         _logger = logger;
     }
     
-    public async Task<Result<Guid, Errors>> Handle(CreatePositionCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Guid, Error>> Handle(CreatePositionCommand command, CancellationToken cancellationToken)
     {
         var positionRequest = command.Request;
         var departments = new List<Department>();
@@ -41,23 +41,23 @@ public class CreatePositionHandler : ICommandHandler<Guid, CreatePositionCommand
                 .Select(e => new ErrorMessage(e.ErrorCode ?? "value.is.invalid", e.ErrorMessage, e.PropertyName)));
          
             _logger.LogError("Validate a position is failed: {err}", JsonSerializer.Serialize(error));
-            return error.ToErrors();
+            return error;
         }
         
         var positionId = Guid.NewGuid();
         
         var checkExistPositionName = _positionRepository.GetByName(positionRequest.Name, cancellationToken).Result.Value;
         if (checkExistPositionName != null)
-            return Error.Conflict("record.already.exist", "Position name already exists").ToErrors();
+            return Error.Conflict("record.already.exist", "Position name already exists");
         
         if(positionRequest.DepartmentIds.Length != positionRequest.DepartmentIds.ToHashSet().Count)
-            return Error.NotFound("department.is.exists",$"Departments are repeated in the request").ToErrors();
+            return Error.NotFound("department.is.exists",$"Departments are repeated in the request");
         
         foreach (var departmentId in positionRequest.DepartmentIds)
         {
             var resultLocation = await _departmentRepository.GetById(departmentId, cancellationToken);
             if (resultLocation.IsFailure)
-                return Error.NotFound("record.not.exists",$"Department with id {departmentId} not found").ToErrors();
+                return Error.NotFound("record.not.exists",$"Department with id {departmentId} not found");
             
             departments.Add(resultLocation.Value);
         }
@@ -67,12 +67,12 @@ public class CreatePositionHandler : ICommandHandler<Guid, CreatePositionCommand
         // начало транзакции
         var resultPosition = await _positionRepository.Add(position, cancellationToken);
         if (resultPosition.IsFailure)
-            return resultPosition.Error.ToErrors();
+            return resultPosition.Error;
         
         var resultPositionToDepartment = await _positionRepository.AddPositionToDepartment(
             positionId, departments, cancellationToken);
         if (resultPositionToDepartment.IsFailure)
-            return resultPositionToDepartment.Error.ToErrors();
+            return resultPositionToDepartment.Error;
         // конец транзакции
 
         _logger.LogInformation("Position {id} has been created", positionId);

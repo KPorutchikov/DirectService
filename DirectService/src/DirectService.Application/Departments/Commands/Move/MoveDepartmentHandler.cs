@@ -26,7 +26,7 @@ public class MoveDepartmentHandler: ICommandHandler<Guid, MoveDepartmentCommand>
         _logger = logger;
     }
     
-    public async Task<Result<Guid, Errors>> Handle(MoveDepartmentCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Guid, Error>> Handle(MoveDepartmentCommand command, CancellationToken cancellationToken)
     {
         // Валидация вх. параметров
         var validationResult = await _validator.ValidateAsync(command, cancellationToken);
@@ -36,12 +36,12 @@ public class MoveDepartmentHandler: ICommandHandler<Guid, MoveDepartmentCommand>
                 .Select(e => new ErrorMessage(e.ErrorCode ?? "value.is.invalid", e.ErrorMessage, e.PropertyName)));
          
             _logger.LogError("Validate params are failed: {err}", JsonSerializer.Serialize(error));
-            return error.ToErrors();
+            return error;
         }
         
         // Откроем транзакцию
         var transactionScopeResult = await _transactionManager.BeginTransactionAsync(cancellationToken);
-        if (transactionScopeResult.IsFailure) return transactionScopeResult.Error.ToErrors();
+        if (transactionScopeResult.IsFailure) return transactionScopeResult.Error;
 
         using var transactionScope = transactionScopeResult.Value;
         
@@ -50,7 +50,7 @@ public class MoveDepartmentHandler: ICommandHandler<Guid, MoveDepartmentCommand>
         if (departmentsResult.IsFailure)
         {
             transactionScope.Rollback();
-            return departmentsResult.Error.ToErrors(); 
+            return departmentsResult.Error; 
         }
 
         // Проверка что целевой департамент существует 
@@ -58,7 +58,7 @@ public class MoveDepartmentHandler: ICommandHandler<Guid, MoveDepartmentCommand>
         {
             transactionScope.Rollback();
             _logger.LogInformation($"Department {command.DepartmentId} not found");
-            return Error.Validation("department.not_found", $"Department {command.DepartmentId} not found").ToErrors();
+            return Error.Validation("department.not_found", $"Department {command.DepartmentId} not found");
         }
         
         // Проверка что новый родитель существует (если он указан в параметрах)
@@ -66,7 +66,7 @@ public class MoveDepartmentHandler: ICommandHandler<Guid, MoveDepartmentCommand>
         {
             transactionScope.Rollback();
             _logger.LogInformation($"New parent of department {command.NewParentId} is not found");
-            return Error.Validation("department.move.cycle", $"New parent of department {command.NewParentId} is not found").ToErrors();
+            return Error.Validation("department.move.cycle", $"New parent of department {command.NewParentId} is not found");
         }
         
         // Проверка что указанный новый родитель не является потомком
@@ -75,7 +75,7 @@ public class MoveDepartmentHandler: ICommandHandler<Guid, MoveDepartmentCommand>
         {
             transactionScope.Rollback();
             _logger.LogInformation($"Department {command.NewParentId} is child of {command.DepartmentId}");
-            return Error.Validation("department.move.cycle", $"Department {command.NewParentId} is child of {command.DepartmentId}").ToErrors();
+            return Error.Validation("department.move.cycle", $"Department {command.NewParentId} is child of {command.DepartmentId}");
         }
         
         // Проверка что департамент не является уже корнем дерева (при попытке его таким сделать)
@@ -83,7 +83,7 @@ public class MoveDepartmentHandler: ICommandHandler<Guid, MoveDepartmentCommand>
         {
             transactionScope.Rollback();
             _logger.LogInformation($"Department {command.DepartmentId} already is root of tree");
-            return Error.Validation("department.move.already.root", $"Department {command.DepartmentId} already is root of tree").ToErrors();
+            return Error.Validation("department.move.already.root", $"Department {command.DepartmentId} already is root of tree");
         }
         
         // Обновим объекты в БД
@@ -91,7 +91,7 @@ public class MoveDepartmentHandler: ICommandHandler<Guid, MoveDepartmentCommand>
         if (updateResult.IsFailure)
         {
             transactionScope.Rollback();
-            return updateResult.Error.ToErrors();
+            return updateResult.Error;
         }
 
         // Коммитим транзакцию
@@ -99,7 +99,7 @@ public class MoveDepartmentHandler: ICommandHandler<Guid, MoveDepartmentCommand>
         if (commitedResult.IsFailure)
         {
             transactionScope.Rollback();
-            return commitedResult.Error.ToErrors();
+            return commitedResult.Error;
         }
         
         return command.DepartmentId;

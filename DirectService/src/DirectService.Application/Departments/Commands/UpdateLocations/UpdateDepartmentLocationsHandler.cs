@@ -31,7 +31,7 @@ public class UpdateDepartmentLocationsHandler: ICommandHandler<Guid, UpdateDepar
         _logger = logger;
     }
     
-    public async Task<Result<Guid, Errors>> Handle(UpdateDepartmentLocationsCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Guid, Error>> Handle(UpdateDepartmentLocationsCommand command, CancellationToken cancellationToken)
     {
         var validationResult = await _validator.ValidateAsync(command, cancellationToken);
         if (!validationResult.IsValid)
@@ -40,12 +40,12 @@ public class UpdateDepartmentLocationsHandler: ICommandHandler<Guid, UpdateDepar
                 .Select(e => new ErrorMessage(e.ErrorCode ?? "value.is.invalid", e.ErrorMessage, e.PropertyName)));
          
             _logger.LogError("Validate a department locations is failed: {err}", JsonSerializer.Serialize(error));
-            return error.ToErrors();
+            return error;
         }
 
         // Откроем транзакцию
         var transactionScopeResult = await _transactionManager.BeginTransactionAsync(cancellationToken);
-        if (transactionScopeResult.IsFailure) return transactionScopeResult.Error.ToErrors();
+        if (transactionScopeResult.IsFailure) return transactionScopeResult.Error;
         
         using var transactionScope = transactionScopeResult.Value;
         
@@ -53,7 +53,7 @@ public class UpdateDepartmentLocationsHandler: ICommandHandler<Guid, UpdateDepar
         if (departmentLock.IsFailure)
         {
             transactionScope.Rollback();
-            return departmentLock.Error.ToErrors(); 
+            return departmentLock.Error; 
         }
         
         // Проверим существование департамента
@@ -61,7 +61,7 @@ public class UpdateDepartmentLocationsHandler: ICommandHandler<Guid, UpdateDepar
         if (department.IsFailure)
         {
             transactionScope.Rollback();
-            return department.Error.ToErrors(); 
+            return department.Error; 
         }
 
         // Добавим новые локации (предварительно проверив их наличие)
@@ -72,7 +72,7 @@ public class UpdateDepartmentLocationsHandler: ICommandHandler<Guid, UpdateDepar
             if (newLocation.IsFailure)
             {
                 transactionScope.Rollback();
-                return newLocation.Error.ToErrors();
+                return newLocation.Error;
             }
             departmentLocations!.Add(DepartmentLocation.Create(department.Value, newLocationId).Value);
         }
@@ -80,12 +80,12 @@ public class UpdateDepartmentLocationsHandler: ICommandHandler<Guid, UpdateDepar
         if (addLocationResult.IsFailure)
         {
             transactionScope.Rollback();
-            return addLocationResult.Error.ToErrors();
+            return addLocationResult.Error;
         }
         if (addLocationResult.Value == 0)
         {
             transactionScope.Rollback();
-            return Error.Failure("database", "New locations could not be added").ToErrors();
+            return Error.Failure("database", "New locations could not be added");
         }
 
         // Удалим старые локации
@@ -93,12 +93,12 @@ public class UpdateDepartmentLocationsHandler: ICommandHandler<Guid, UpdateDepar
         if (deleteLocationResult.IsFailure)
         {
             transactionScope.Rollback();
-            return deleteLocationResult.Error.ToErrors();
+            return deleteLocationResult.Error;
         }
         if (deleteLocationResult.Value == 0)
         {
             transactionScope.Rollback();
-            return Error.Failure("database","Locations could not be deleted").ToErrors();
+            return Error.Failure("database","Locations could not be deleted");
         }
         
         // Коммитим транзакцию
@@ -106,7 +106,7 @@ public class UpdateDepartmentLocationsHandler: ICommandHandler<Guid, UpdateDepar
         if (commitedResult.IsFailure)
         {
             transactionScope.Rollback();
-            return commitedResult.Error.ToErrors();
+            return commitedResult.Error;
         }
         
         return command.DepartmentId;

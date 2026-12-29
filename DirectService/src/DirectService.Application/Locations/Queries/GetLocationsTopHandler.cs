@@ -18,7 +18,7 @@ public class GetLocationsTopHandler
         _logger = logger;
     }
 
-    public async Task<Result<GetLocationTopDto[]?, Errors>> Handle(CancellationToken cancellationToken)
+    public async Task<Result<GetLocationTopDto[]?, Error>> Handle(CancellationToken cancellationToken)
     {
         var connection  = await _dbConnection.CreateConnectionAsync(cancellationToken);
 
@@ -35,7 +35,7 @@ public class GetLocationsTopHandler
         if (!locationsDto.Any())
         {
             _logger.LogInformation($"Locations not found");
-            return Error.NotFound("location", $"Locations not found").ToErrors();
+            return Error.NotFound("location", $"Locations not found");
         }
 
         return locationsDto.ToArray();

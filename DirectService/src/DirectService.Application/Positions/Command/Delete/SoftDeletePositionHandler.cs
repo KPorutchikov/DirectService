@@ -20,11 +20,11 @@ public class SoftDeletePositionHandler
         _logger = logger;
     }
 
-    public async Task<Result<Guid, Errors>> Handle(Guid positionId, CancellationToken cancellationToken)
+    public async Task<Result<Guid, Error>> Handle(Guid positionId, CancellationToken cancellationToken)
     {
         // Откроем транзакцию
         var transactionScopeResult = await _transactionManager.BeginTransactionAsync(cancellationToken);
-        if (transactionScopeResult.IsFailure) return transactionScopeResult.Error.ToErrors();
+        if (transactionScopeResult.IsFailure) return transactionScopeResult.Error;
 
         using var transactionScope = transactionScopeResult.Value;
 
@@ -32,7 +32,7 @@ public class SoftDeletePositionHandler
         if (positionLock.IsFailure)
         {
             transactionScope.Rollback();
-            return positionLock.Error.ToErrors();
+            return positionLock.Error;
         }
 
         // Проверим существование позиции
@@ -40,7 +40,7 @@ public class SoftDeletePositionHandler
         if (position.IsFailure)
         {
             transactionScope.Rollback();
-            return position.Error.ToErrors();
+            return position.Error;
         }
 
         position.Value.SetActive(false);
@@ -51,7 +51,7 @@ public class SoftDeletePositionHandler
         if (commitedResult.IsFailure)
         {
             transactionScope.Rollback();
-            return commitedResult.Error.ToErrors();
+            return commitedResult.Error;
         }
 
         _logger.LogInformation("Position {positionId} has been (soft)deleted", positionId);
